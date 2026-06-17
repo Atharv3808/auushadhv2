@@ -1,23 +1,35 @@
 from django.http import HttpResponse
 from rest_framework import generics, permissions, filters, status
 from rest_framework.parsers import MultiPartParser
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django_filters.rest_framework import DjangoFilterBackend
 from audits.utils import log_action
 from .models import Medicine, DrugInteraction
 from .serializers import MedicineSerializer, DrugInteractionSerializer
 from .permissions import IsAdminOrReadOnly
 from .services import check_interactions
 from .csv_io import import_csv, export_csv
+from .filters import MedicineFilter
+
+
+class MedicinePagination(PageNumberPagination):
+    page_size = 50
+    page_size_query_param = 'page_size'
+    max_page_size = 200
 
 
 class MedicineListCreateView(generics.ListCreateAPIView):
     serializer_class = MedicineSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdminOrReadOnly]
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['generic_name', 'category']
-    ordering_fields = ['created_at', 'generic_name']
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_class = MedicineFilter
+    search_fields = ['name', 'manufacturer_name', 'short_composition1', 'short_composition2']
+    ordering_fields = ['name', 'price', 'manufacturer_name', 'type', 'created_at']
+    ordering = ['name']
     queryset = Medicine.objects.all()
+    pagination_class = MedicinePagination
 
     def perform_create(self, serializer):
         serializer.save()
@@ -36,6 +48,20 @@ class MedicineRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, instance):
         log_action(self.request.user, 'MEDICINE_DELETED', self.request, {'medicine_id': instance.id})
         instance.delete()
+
+
+class MedicineTypeListView(APIView):
+    """Returns the distinct non-empty medicine types for filter dropdowns. Efficient at scale via index."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        types = (
+            Medicine.objects.exclude(type='')
+            .values_list('type', flat=True)
+            .distinct()
+            .order_by('type')
+        )
+        return Response(list(types))
 
 
 class DrugInteractionListCreateView(generics.ListCreateAPIView):
@@ -58,7 +84,7 @@ class DrugInteractionRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPI
         log_action(self.request.user, 'DDI_RULE_UPDATED', self.request, {'interaction_id': serializer.instance.id})
 
     def perform_destroy(self, instance):
-        log_action(self.request.user, 'DDI_RULE_DELETED', self.request, {'interaction_id': instance.id})
+        log_action(self.request.user, 'DDI_RULE_DELETED', self.request, {'medicine_id': instance.id})
         instance.delete()
 
 
@@ -86,7 +112,6 @@ class MedicineCSVExportView(APIView):
 
 
 class InteractionCheckView(APIView):
-    """Canonical server-side DDI/contraindication/allergy/condition check, used at prescription save time."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):

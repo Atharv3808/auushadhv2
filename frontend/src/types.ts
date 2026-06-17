@@ -68,18 +68,14 @@ export interface Patient {
 
 export interface Medicine {
   id: number;
-  generic_name: string;
-  brand_names: string[];
-  category: string;
-  default_dosage?: string;
-  default_frequency?: string;
-  default_duration?: string;
-  contraindications: string[];
-  allergy_tags: string[];
-  schedule_h: boolean;
-  schedule_h1: boolean;
-  is_generic: boolean;
+  name: string;
+  price: string | null;
   is_discontinued: boolean;
+  manufacturer_name: string;
+  type: string;
+  pack_size_label: string;
+  short_composition1: string;
+  short_composition2: string;
   created_at: string;
   updated_at: string;
 }

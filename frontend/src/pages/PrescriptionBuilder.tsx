@@ -199,9 +199,7 @@ const RxPreview = ({
                     </span>
                     <div>
                       <p className="font-semibold text-[13.5px]" style={{ color: 'var(--text-primary)' }}>
-                        {item.medicine.generic_name}
-                        {item.medicine.schedule_h1 && <span className="badge badge-danger ml-2 text-[10px]">H1</span>}
-                        {item.medicine.schedule_h && !item.medicine.schedule_h1 && <span className="badge badge-warning ml-2 text-[10px]">H</span>}
+                        {item.medicine.name}
                       </p>
                       <p className="text-[12px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                         {item.dosage} · {item.frequency} · {item.duration}
@@ -533,9 +531,9 @@ const PrescriptionBuilder = () => {
     setNewItem(prev => ({
       ...prev,
       medicine: m,
-      dosage:    m.default_dosage    || prev.dosage,
-      frequency: m.default_frequency || prev.frequency,
-      duration:  m.default_duration  || prev.duration,
+      dosage:    prev.dosage,
+      frequency: prev.frequency,
+      duration:  prev.duration,
     }));
     setMedResults([]);
     setMedQuery('');
@@ -796,7 +794,7 @@ const PrescriptionBuilder = () => {
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/></svg>
                     <span className="text-[13.5px] font-semibold flex-1" style={{ color: 'var(--primary)' }}>
-                      {newItem.medicine.generic_name}
+                      {newItem.medicine.name}
                     </span>
                     <button
                       onClick={() => { setNewItem(p => ({ ...p, medicine: null })); setMedQuery(''); setTimeout(() => medSearchRef.current?.focus(), 50); }}
@@ -850,19 +848,17 @@ const PrescriptionBuilder = () => {
                           onMouseEnter={() => setMedHighlight(i)}
                           onClick={() => selectMedicine(m)}
                         >
-                          <div>
-                            <p className="text-[13.5px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                              {m.generic_name}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[13.5px] font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                              {m.name}
                             </p>
-                            {m.brand_names?.length > 0 && (
-                              <p className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                                {m.brand_names.slice(0, 3).join(', ')}
+                            {(m.manufacturer_name || m.type) && (
+                              <p className="text-[11.5px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
+                                {[m.type, m.manufacturer_name].filter(Boolean).join(' · ')}
                               </p>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            {m.schedule_h1 && <span className="badge badge-danger text-[10px]">H1</span>}
-                            {m.schedule_h && !m.schedule_h1 && <span className="badge badge-warning text-[10px]">H</span>}
                             {m.is_discontinued && <span className="badge badge-gray text-[10px]">Discontinued</span>}
                           </div>
                         </div>
@@ -934,7 +930,7 @@ const PrescriptionBuilder = () => {
                       </span>
                       <div className="flex-1 min-w-0">
                         <p className="text-[14px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                          {item.medicine.generic_name}
+                          {item.medicine.name}
                         </p>
                         <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
                           {item.dosage} · {item.frequency} · {item.duration}

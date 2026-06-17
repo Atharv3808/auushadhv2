@@ -1,51 +1,50 @@
 import csv
 import io
+from decimal import Decimal, InvalidOperation
 
 from .models import Medicine
 
 CSV_COLUMNS = [
-    'generic_name', 'brand_names', 'category', 'default_dosage', 'default_frequency',
-    'default_duration', 'contraindications', 'allergy_tags', 'schedule_h', 'schedule_h1', 'is_generic',
+    'name', 'price', 'is_discontinued', 'manufacturer_name',
+    'type', 'pack_size_label', 'short_composition1', 'short_composition2',
 ]
-
-
-def _split_list(value):
-    return [v.strip() for v in (value or '').split(';') if v.strip()]
 
 
 def _bool(value):
     return str(value).strip().lower() in ('1', 'true', 'yes', 'y')
 
 
+def _decimal(value):
+    try:
+        return Decimal(str(value).strip())
+    except (InvalidOperation, ValueError):
+        return None
+
+
 def import_csv(file_obj):
-    """Validates and imports medicines row by row, returning a per-row error report
-    rather than failing the whole batch on one bad row (Section 8 requirement)."""
     decoded = io.TextIOWrapper(file_obj, encoding='utf-8')
     reader = csv.DictReader(decoded)
     created, errors = 0, []
 
-    missing_columns = [c for c in ('generic_name', 'category') if c not in (reader.fieldnames or [])]
+    missing_columns = [c for c in ('name',) if c not in (reader.fieldnames or [])]
     if missing_columns:
         return {'created': 0, 'errors': [{'row': 0, 'error': f"Missing required column(s): {', '.join(missing_columns)}"}]}
 
-    for index, row in enumerate(reader, start=2):  # row 1 is the header
+    for index, row in enumerate(reader, start=2):
         try:
-            generic_name = row.get('generic_name', '').strip()
-            category = row.get('category', '').strip()
-            if not generic_name or not category:
-                raise ValueError("generic_name and category are required")
+            name = row.get('name', '').strip()
+            if not name:
+                raise ValueError("name is required")
+            price_raw = row.get('price', '').strip()
             Medicine.objects.create(
-                generic_name=generic_name,
-                brand_names=_split_list(row.get('brand_names')),
-                category=category,
-                default_dosage=row.get('default_dosage') or None,
-                default_frequency=row.get('default_frequency') or None,
-                default_duration=row.get('default_duration') or None,
-                contraindications=_split_list(row.get('contraindications')),
-                allergy_tags=_split_list(row.get('allergy_tags')),
-                schedule_h=_bool(row.get('schedule_h')),
-                schedule_h1=_bool(row.get('schedule_h1')),
-                is_generic=_bool(row.get('is_generic')),
+                name=name,
+                price=_decimal(price_raw) if price_raw else None,
+                is_discontinued=_bool(row.get('is_discontinued')),
+                manufacturer_name=(row.get('manufacturer_name') or '').strip(),
+                type=(row.get('type') or '').strip(),
+                pack_size_label=(row.get('pack_size_label') or '').strip(),
+                short_composition1=(row.get('short_composition1') or '').strip(),
+                short_composition2=(row.get('short_composition2') or '').strip(),
             )
             created += 1
         except Exception as exc:
@@ -58,18 +57,15 @@ def export_csv():
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=CSV_COLUMNS)
     writer.writeheader()
-    for medicine in Medicine.objects.all():
+    for medicine in Medicine.objects.all().iterator(chunk_size=2000):
         writer.writerow({
-            'generic_name': medicine.generic_name,
-            'brand_names': ';'.join(medicine.brand_names or []),
-            'category': medicine.category,
-            'default_dosage': medicine.default_dosage or '',
-            'default_frequency': medicine.default_frequency or '',
-            'default_duration': medicine.default_duration or '',
-            'contraindications': ';'.join(medicine.contraindications or []),
-            'allergy_tags': ';'.join(medicine.allergy_tags or []),
-            'schedule_h': medicine.schedule_h,
-            'schedule_h1': medicine.schedule_h1,
-            'is_generic': medicine.is_generic,
+            'name': medicine.name,
+            'price': str(medicine.price) if medicine.price is not None else '',
+            'is_discontinued': medicine.is_discontinued,
+            'manufacturer_name': medicine.manufacturer_name,
+            'type': medicine.type,
+            'pack_size_label': medicine.pack_size_label,
+            'short_composition1': medicine.short_composition1,
+            'short_composition2': medicine.short_composition2,
         })
     return buffer.getvalue()

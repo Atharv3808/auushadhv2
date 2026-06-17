@@ -468,6 +468,20 @@ textarea.input-field { resize: vertical; min-height: 80px; }
 .data-table tbody tr { transition: background .1s; }
 .data-table tbody tr:hover td { background: #F8FAFC; }
 .data-table tbody tr:last-child td { border-bottom: none; }
+.data-table th button { background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.data-table th button:hover { color: var(--text-primary); }
+
+/* ─── Pagination ─────────────────────────────────────────────────────────── */
+.pagination-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 28px; height: 28px; padding: 0 6px;
+  border-radius: 6px; border: 1px solid var(--border);
+  background: white; color: var(--text-secondary);
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  transition: all .12s;
+}
+.pagination-btn:hover:not(:disabled) { background: #F3F4F6; border-color: #D1D5DB; color: var(--text-primary); }
+.pagination-btn:disabled { opacity: .38; cursor: not-allowed; }
 
 /* ─── Prescription Preview ────────────────────────────────────────────────── */
 .rx-paper {

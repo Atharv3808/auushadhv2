@@ -2,20 +2,25 @@ from django.db import models
 
 
 class Medicine(models.Model):
-    generic_name = models.CharField(max_length=200)
-    brand_names = models.JSONField(default=list, blank=True)
-    category = models.CharField(max_length=100)
-    default_dosage = models.CharField(max_length=100, blank=True, null=True)
-    default_frequency = models.CharField(max_length=100, blank=True, null=True)
-    default_duration = models.CharField(max_length=100, blank=True, null=True)
-    contraindications = models.JSONField(default=list, blank=True)
-    allergy_tags = models.JSONField(default=list, blank=True)
-    schedule_h = models.BooleanField(default=False)
-    schedule_h1 = models.BooleanField(default=False)
-    is_generic = models.BooleanField(default=False)
-    is_discontinued = models.BooleanField(default=False)
+    name = models.CharField(max_length=255, db_index=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    is_discontinued = models.BooleanField(default=False, db_index=True)
+    manufacturer_name = models.CharField(max_length=255, blank=True, default='')
+    type = models.CharField(max_length=100, blank=True, default='')
+    pack_size_label = models.CharField(max_length=255, blank=True, default='')
+    short_composition1 = models.CharField(max_length=500, blank=True, default='')
+    short_composition2 = models.CharField(max_length=500, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['manufacturer_name'], name='medicine_manufacturer_idx'),
+            models.Index(fields=['type', 'is_discontinued'], name='medicine_type_disc_idx'),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class DrugInteraction(models.Model):

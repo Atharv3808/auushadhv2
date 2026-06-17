@@ -93,21 +93,6 @@ class PrescriptionRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIVie
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            # Check for Schedule H1 medicines — require explicit acknowledgement
-            h1_items = instance.items.filter(medicine__schedule_h1=True).select_related('medicine')
-            if h1_items.exists() and not request.data.get('h1_acknowledged'):
-                h1_names = [i.medicine.generic_name for i in h1_items]
-                return Response(
-                    {
-                        "error": {
-                            "code": "H1_ACKNOWLEDGEMENT_REQUIRED",
-                            "message": "This prescription contains Schedule H1 controlled substances. Prescriber acknowledgement required.",
-                            "details": {"h1_medicines": h1_names}
-                        }
-                    },
-                    status=status.HTTP_409_CONFLICT,
-                )
-
         response = super().update(request, *args, **kwargs)
         if finalizing and response.status_code < 400:
             instance.ddi_alerts = alerts
@@ -158,7 +143,7 @@ class DoctorAnalyticsView(APIView):
 
         top_medicines = (
             PrescriptionItem.objects.filter(prescription__doctor=request.user, prescription__is_draft=False)
-            .values('medicine__generic_name')
+            .values('medicine__name')
             .annotate(count=Count('id'))
             .order_by('-count')[:5]
         )
@@ -173,7 +158,7 @@ class DoctorAnalyticsView(APIView):
             'today_count': today_count,
             'week_count': week_count,
             'month_count': month_count,
-            'top_medicines': [{'name': m['medicine__generic_name'], 'count': m['count']} for m in top_medicines],
+            'top_medicines': [{'name': m['medicine__name'], 'count': m['count']} for m in top_medicines],
             'return_patient_rate': return_patient_rate,
         }
         cache.set(cache_key, data, 300)
@@ -269,9 +254,7 @@ class PrescriptionApplyTemplateView(APIView):
                 dosage=item.dosage, frequency=item.frequency, duration=item.duration, notes=item.notes,
             )
             if item.medicine.is_discontinued:
-                warnings.append(f"{item.medicine.generic_name} is marked discontinued in the medicine database.")
-            elif item.medicine.default_dosage and item.medicine.default_dosage != item.dosage:
-                warnings.append(f"{item.medicine.generic_name}'s default dosage has changed since this template was saved.")
+                warnings.append(f"{item.medicine.name} is marked discontinued in the medicine database.")
 
         template.usage_count += 1
         template.save(update_fields=['usage_count'])
@@ -324,7 +307,7 @@ class ReusePrescriptionView(APIView):
                 dosage=item.dosage, frequency=item.frequency, duration=item.duration, notes=item.notes,
             )
             if item.medicine.is_discontinued:
-                warnings.append(f"{item.medicine.generic_name} is marked discontinued in the medicine database.")
+                warnings.append(f"{item.medicine.name} is marked discontinued in the medicine database.")
 
         log_action(request.user, 'PRESCRIPTION_REUSED', request, {'source_id': source.id, 'new_id': new_prescription.id})
         data = PrescriptionSerializer(new_prescription).data

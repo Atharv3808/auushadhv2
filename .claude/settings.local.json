@@ -8,7 +8,17 @@
       "Bash(npx eslint *)",
       "Bash(xargs cat)",
       "Bash(python manage.py check)",
-      "Bash(python manage.py sendtestemail nextin.pvt@gmail.com)"
+      "Bash(python manage.py sendtestemail nextin.pvt@gmail.com)",
+      "Bash(python manage.py migrate)",
+      "Bash(pip install *)",
+      "Bash(cat requirements.txt)",
+      "Bash(cat ../requirements.txt)",
+      "Bash(npx vite *)",
+      "Bash(xargs ls -la)",
+      "Bash(sed -n '90,105p' /Users/atharvshinde/auushadh/backend/prescriptions/views.py)",
+      "Bash(sed -n '155,180p' /Users/atharvshinde/auushadh/backend/prescriptions/views.py)",
+      "Bash(sed -n '265,335p' /Users/atharvshinde/auushadh/backend/prescriptions/views.py)",
+      "Bash(grep -v \"^$\")"
     ]
   }
 }
