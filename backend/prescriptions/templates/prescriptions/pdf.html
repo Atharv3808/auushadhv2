@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 2cm; }
+  body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1f2937; font-size: 12px; }
+  .header { display: flex; justify-content: space-between; border-bottom: 2px solid #2563EB; padding-bottom: 12px; margin-bottom: 16px; }
+  .clinic-name { font-size: 20px; font-weight: bold; color: #2563EB; margin: 0; }
+  .clinic-meta { color: #6b7280; margin: 2px 0; }
+  .doctor-block { text-align: right; }
+  .doctor-name { font-size: 14px; font-weight: bold; margin: 0; }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin: 16px 0 4px; }
+  .patient-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+  table.medicines { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  table.medicines th { text-align: left; background: #f9fafb; padding: 6px 8px; font-size: 10px; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
+  table.medicines td { padding: 8px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+  .schedule-h-flag { display: inline-block; background: #fef3c7; color: #92400e; font-weight: bold; font-size: 9px; padding: 2px 6px; border-radius: 3px; margin-left: 6px; }
+  .footer { margin-top: 32px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+  .qr-block { text-align: center; }
+  .qr-block img { width: 80px; height: 80px; }
+  .footer-meta { color: #6b7280; font-size: 10px; }
+  .diagnosis { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <p class="clinic-name">{{ clinic.name }}</p>
+      <p class="clinic-meta">{{ clinic.address }}</p>
+      <p class="clinic-meta">{{ clinic.contact_number }}{% if clinic.registration_number %} &middot; Reg. {{ clinic.registration_number }}{% endif %}</p>
+    </div>
+    <div class="doctor-block">
+      <p class="doctor-name">Dr. {{ doctor.user.username }}</p>
+      <p class="clinic-meta">{{ doctor.qualifications }}</p>
+      <p class="clinic-meta">{{ doctor.specialization }} &middot; MCI {{ doctor.mci_number }}</p>
+    </div>
+  </div>
+
+  <div class="patient-row">
+    <div><strong>{{ patient.name }}</strong> &middot; {{ patient.age }} yrs &middot; {{ patient.get_gender_display }}</div>
+    <div>{{ issue_date }}</div>
+  </div>
+
+  <p class="section-title">Diagnosis</p>
+  <p class="diagnosis">{{ prescription.diagnosis|default:"-" }}</p>
+
+  <p class="section-title">Medicines</p>
+  <table class="medicines">
+    <thead>
+      <tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.medicine.generic_name }}{% if item.medicine.schedule_h1 %}<span class="schedule-h-flag">H1</span>{% elif item.medicine.schedule_h %}<span class="schedule-h-flag">H</span>{% endif %}</td>
+        <td>{{ item.dosage }}</td>
+        <td>{{ item.frequency }}</td>
+        <td>{{ item.duration }}</td>
+        <td>{{ item.notes|default:"-" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if prescription.notes %}
+  <p class="section-title">Notes</p>
+  <p class="diagnosis">{{ prescription.notes }}</p>
+  {% endif %}
+
+  <div class="footer">
+    <div class="footer-meta">
+      <p><strong>{{ prescription.prescription_number }}</strong></p>
+      <p>Valid until {{ valid_until }}</p>
+      <p>Emergency: {{ clinic.contact_number }}</p>
+    </div>
+    <div class="qr-block">
+      <img src="data:image/png;base64,{{ qr_base64 }}" />
+      <p class="footer-meta">Scan to verify</p>
+    </div>
+  </div>
+</body>
+</html>
