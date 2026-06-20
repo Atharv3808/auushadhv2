@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import api from '../services/api';
+import api, { extractErrorMessage } from '../services/api';
 
 type Step = 'personal' | 'credentials' | 'clinic';
 
@@ -121,14 +121,8 @@ const Register = () => {
       setSuccess('Registration submitted! An admin will review your account shortly.');
       setTimeout(() => navigate('/login'), 4000);
     } catch (err) {
-      const axErr = err as { response?: { data?: Record<string, unknown> } };
-      const errors = axErr.response?.data;
-      let msg = 'Registration failed. ';
-      Object.entries(errors || {}).forEach(([field, msgs]) => {
-        const m = Array.isArray(msgs) ? msgs[0] : msgs;
-        msg += `${field}: ${m} `;
-      });
-      setError(msg.trim());
+      console.error('Registration error:', err);
+      setError(extractErrorMessage(err, 'Registration failed.'));
     } finally {
       setLoading(false);
     }
@@ -147,14 +141,8 @@ const Register = () => {
       >
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-3 mb-4">
-            <div className="w-11 h-11 rounded-2xl flex items-center justify-center"
-                 style={{ background: 'linear-gradient(135deg,#2563EB,#7C3AED)' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
-                <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
-              </svg>
-            </div>
-            <span className="font-bold text-xl" style={{ color: 'var(--text-primary)' }}>Auoshadh</span>
+          <div className="flex justify-center mb-4">
+            <img src="/wordmark.png" alt="Auoshadh" style={{ height: 44, width: 'auto', objectFit: 'contain' }} />
           </div>
           <h1 className="font-bold text-2xl" style={{ color: 'var(--text-primary)' }}>Create your account</h1>
           <p className="text-[14px] mt-1" style={{ color: 'var(--text-secondary)' }}>

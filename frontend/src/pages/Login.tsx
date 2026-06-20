@@ -103,17 +103,12 @@ const Login = () => {
              style={{ background: 'radial-gradient(circle,rgba(124,58,237,.16) 0%,transparent 70%)' }} />
 
         {/* Logo */}
-        <div className="relative flex items-center gap-3.5 z-10">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center"
-               style={{ background: 'linear-gradient(135deg,#2563EB,#7C3AED)' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
-            </svg>
-          </div>
-          <div>
-            <p className="text-white font-bold text-lg leading-tight">Auoshadh</p>
-            <p className="text-[12px]" style={{ color: '#93C5FD' }}>Medical Platform</p>
-          </div>
+        <div className="relative flex items-center z-10">
+          <img
+            src="/primary-logo.png"
+            alt="Auoshadh"
+            style={{ height: 90, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
+          />
         </div>
 
         {/* Hero content */}
@@ -171,14 +166,12 @@ const Login = () => {
           transition={{ duration: .38, ease: [.22,1,.36,1] }}
         >
           {/* Mobile logo */}
-          <div className="flex lg:hidden items-center gap-3 mb-8">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-                 style={{ background: 'linear-gradient(135deg,#2563EB,#7C3AED)' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
-                <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
-              </svg>
-            </div>
-            <span className="font-bold text-xl" style={{ color: 'var(--text-primary)' }}>Auoshadh</span>
+          <div className="flex lg:hidden items-center mb-8">
+            <img
+              src="/primary-logo.png"
+              alt="Auoshadh"
+              style={{ height: 60, width: 'auto', objectFit: 'contain' }}
+            />
           </div>
 
           {/* Card */}

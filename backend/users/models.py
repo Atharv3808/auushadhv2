@@ -1,6 +1,7 @@
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.utils.translation import gettext_lazy as _
 
 
 def validate_image_size(file):
@@ -42,6 +43,17 @@ class User(AbstractUser):
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
+
+    # Override username field to allow more characters (including spaces)
+    username = models.CharField(
+        _("username"),
+        max_length=150,
+        help_text=_("Required. 150 characters or fewer. Letters, digits and @/./+/-/_ and spaces only."),
+        validators=[],
+        error_messages={
+            "unique": _("A user with that username already exists."),
+        },
+    )
 
 
 class Clinic(models.Model):

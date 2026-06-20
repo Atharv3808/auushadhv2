@@ -55,12 +55,21 @@ export function extractErrorMessage(err: any, fallback = 'Something went wrong.'
   const data = err?.response?.data;
   if (!data) return fallback;
   if (data.error?.message) return data.error.message;
-  if (data.detail) return data.detail;
+  if (data.detail) {
+    if (typeof data.detail === 'string') return data.detail;
+    if (Array.isArray(data.detail)) return data.detail.map((d: any) => String(d)).join(' • ');
+  }
   if (typeof data === 'string') return data;
-  const firstField = Object.keys(data)[0];
-  if (firstField) {
-    const value = data[firstField];
-    return Array.isArray(value) ? String(value[0]) : String(value);
+  // Handle field-level errors and ErrorDetail objects
+  const errorParts: string[] = [];
+  Object.entries(data).forEach(([field, messages]) => {
+    const msgs = Array.isArray(messages) ? messages : [messages];
+    msgs.forEach((msg: any) => {
+      errorParts.push(`${field}: ${String(msg)}`);
+    });
+  });
+  if (errorParts.length > 0) {
+    return errorParts.join(' • ');
   }
   return fallback;
 }

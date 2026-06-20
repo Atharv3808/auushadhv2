@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import api from '../services/api';
+import api, { extractErrorMessage } from '../services/api';
 
 const ResetPassword = () => {
   const { token } = useParams();
@@ -17,7 +17,7 @@ const ResetPassword = () => {
       setSuccess(true);
       setTimeout(() => navigate('/login'), 2000);
     } catch (err: any) {
-      setError(err.response?.data?.token?.[0] || err.response?.data?.error?.message || 'Reset failed.');
+      setError(extractErrorMessage(err, 'Reset failed.'));
     }
   };
 

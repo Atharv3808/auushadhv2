@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../services/api';
+import api, { extractErrorMessage } from '../services/api';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -14,7 +14,7 @@ const ForgotPassword = () => {
       const res = await api.post('/auth/forgot-password/', { email });
       setMessage(res.data.detail);
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || err.response?.data?.detail || 'Something went wrong.');
+      setError(extractErrorMessage(err, 'Something went wrong.'));
     }
   };
 
