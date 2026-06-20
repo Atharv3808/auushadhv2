@@ -15,6 +15,8 @@ from .views import (
     DoctorApprovalView,
     AdminVerifyDoctorEmailView,
     ClinicProfileView,
+    ChangePasswordView,
+    ResendVerificationView,
 )
 
 
@@ -34,4 +36,6 @@ urlpatterns = [
     path('doctors/', DoctorListView.as_view(), name='doctor_list'),
     path('doctors/<int:pk>/approve/', DoctorApprovalView.as_view(), name='doctor_approve'),
     path('doctors/<int:pk>/verify-email/', AdminVerifyDoctorEmailView.as_view(), name='doctor_verify_email'),
+    path('password/change/', ChangePasswordView.as_view(), name='password_change'),
+    path('resend-verification/', ResendVerificationView.as_view(), name='resend_verification'),
 ]

@@ -10,6 +10,12 @@ from .models import Patient
 from .serializers import PatientSerializer
 
 
+def _get_clinic(user):
+    """Return the clinic for a doctor user, or None if profile/clinic is missing."""
+    profile = getattr(user, 'doctor_profile', None)
+    return getattr(profile, 'clinic', None) if profile else None
+
+
 class PatientListCreateView(generics.ListCreateAPIView):
     serializer_class = PatientSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -18,13 +24,20 @@ class PatientListCreateView(generics.ListCreateAPIView):
     ordering_fields = ['created_at', 'name']
 
     def get_queryset(self):
-        return Patient.objects.filter(clinic=self.request.user.doctor_profile.clinic)
+        clinic = _get_clinic(self.request.user)
+        if not clinic:
+            return Patient.objects.none()
+        return Patient.objects.filter(clinic=clinic)
 
     def perform_create(self, serializer):
+        clinic = _get_clinic(self.request.user)
+        if not clinic:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("No clinic profile found.")
         consent_status = serializer.validated_data.get('consent_status', True)
         serializer.save(
             doctor=self.request.user,
-            clinic=self.request.user.doctor_profile.clinic,
+            clinic=clinic,
             consent_timestamp=timezone.now() if consent_status else None,
         )
         log_action(self.request.user, 'PATIENT_CREATED', self.request, {'patient_id': serializer.instance.id})
@@ -35,7 +48,10 @@ class PatientRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return Patient.objects.filter(clinic=self.request.user.doctor_profile.clinic)
+        clinic = _get_clinic(self.request.user)
+        if not clinic:
+            return Patient.objects.none()
+        return Patient.objects.filter(clinic=clinic)
 
     def perform_destroy(self, instance):
         instance.is_deleted = True
@@ -49,7 +65,8 @@ class PatientErasureRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
-        patient = Patient.objects.filter(clinic=request.user.doctor_profile.clinic, pk=pk).first()
+        clinic = _get_clinic(request.user)
+        patient = Patient.objects.filter(clinic=clinic, pk=pk).first() if clinic else None
         if not patient:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         patient.erasure_requested_at = timezone.now()
@@ -71,7 +88,7 @@ class PatientAnonymizeView(APIView):
         if not patient.erasure_requested_at:
             return Response({"detail": "No erasure request on file for this patient."}, status=status.HTTP_409_CONFLICT)
         patient.name = "REDACTED"
-        patient.phone = "0000000000"
+        patient.phone = "REDACTED"
         patient.emergency_contact = None
         patient.insurance_id = None
         patient.is_anonymized = True
@@ -85,9 +102,10 @@ class PatientDataExportView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, pk):
+        clinic = _get_clinic(request.user)
         patient = Patient.objects.filter(
-            clinic=request.user.doctor_profile.clinic, pk=pk
-        ).first()
+            clinic=clinic, pk=pk
+        ).first() if clinic else None
         if not patient:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -107,7 +125,7 @@ class PatientDataExportView(APIView):
                 'valid_until': rx.valid_until.isoformat() if rx.valid_until else None,
                 'medicines': [
                     {
-                        'generic_name': item.medicine.generic_name,
+                        'medicine_name': item.medicine.name,
                         'dosage': item.dosage,
                         'frequency': item.frequency,
                         'duration': item.duration,

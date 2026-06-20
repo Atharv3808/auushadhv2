@@ -220,6 +220,6 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             user.locked_until = None
             user.save(update_fields=['failed_login_attempts', 'locked_until'])
 
-        if self.user.approval_status != 'APPROVED':
+        if user.approval_status != 'APPROVED':
             raise serializers.ValidationError("Account not approved by admin.")
         return data

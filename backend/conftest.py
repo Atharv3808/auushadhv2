@@ -60,12 +60,12 @@ def patient(db, doctor_user, clinic):
 
 @pytest.fixture
 def medicine(db):
-    return Medicine.objects.create(generic_name="Paracetamol", category="Analgesic", default_dosage="500mg")
+    return Medicine.objects.create(name="Paracetamol", manufacturer_name="Generic", type="Analgesic")
 
 
 @pytest.fixture
 def medicine_b(db):
-    return Medicine.objects.create(generic_name="Ibuprofen", category="NSAID", default_dosage="400mg")
+    return Medicine.objects.create(name="Ibuprofen", manufacturer_name="Generic", type="NSAID")
 
 
 @pytest.fixture

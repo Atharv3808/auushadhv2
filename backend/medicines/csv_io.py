@@ -9,6 +9,11 @@ CSV_COLUMNS = [
     'type', 'pack_size_label', 'short_composition1', 'short_composition2',
 ]
 
+COLUMN_ALIASES = {
+    'price(₹)': 'price',
+    'price (₹)': 'price',
+}
+
 
 def _bool(value):
     return str(value).strip().lower() in ('1', 'true', 'yes', 'y')
@@ -21,16 +26,28 @@ def _decimal(value):
         return None
 
 
+def _normalize_headers(fieldnames):
+    result = {}
+    for raw in (fieldnames or []):
+        normalized = raw.strip().lower()
+        canonical = COLUMN_ALIASES.get(normalized, normalized)
+        result[raw] = canonical
+    return result
+
+
 def import_csv(file_obj):
     decoded = io.TextIOWrapper(file_obj, encoding='utf-8')
     reader = csv.DictReader(decoded)
+
+    header_map = _normalize_headers(reader.fieldnames)
+    canonical_names = list(header_map.values())
+
+    if 'name' not in canonical_names:
+        return {'created': 0, 'errors': [{'row': 0, 'error': 'Missing required column: name'}]}
+
     created, errors = 0, []
-
-    missing_columns = [c for c in ('name',) if c not in (reader.fieldnames or [])]
-    if missing_columns:
-        return {'created': 0, 'errors': [{'row': 0, 'error': f"Missing required column(s): {', '.join(missing_columns)}"}]}
-
-    for index, row in enumerate(reader, start=2):
+    for index, raw_row in enumerate(reader, start=2):
+        row = {header_map[k]: v for k, v in raw_row.items() if k in header_map}
         try:
             name = row.get('name', '').strip()
             if not name:

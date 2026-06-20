@@ -37,7 +37,14 @@ class DrugInteraction(models.Model):
     recommendation = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        # Normalize ordering so (A,B) and (B,A) are treated as the same pair.
+        if self.drug_a_id and self.drug_b_id and self.drug_a_id > self.drug_b_id:
+            self.drug_a_id, self.drug_b_id = self.drug_b_id, self.drug_a_id
+        super().save(*args, **kwargs)
+
     class Meta:
         constraints = [
             models.CheckConstraint(condition=~models.Q(drug_a=models.F('drug_b')), name='drug_interaction_distinct_drugs'),
+            models.UniqueConstraint(fields=['drug_a', 'drug_b'], name='drug_interaction_unique_pair'),
         ]

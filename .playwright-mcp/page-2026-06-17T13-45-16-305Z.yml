@@ -1,0 +1,122 @@
+- generic [ref=e2]:
+  - status [ref=e42]: Welcome back, admin
+  - generic [ref=e43]:
+    - complementary [ref=e44]:
+      - generic [ref=e45]:
+        - img [ref=e47]
+        - generic [ref=e49]:
+          - paragraph [ref=e50]: Auoshadh
+          - paragraph [ref=e51]: Medical Platform
+      - navigation [ref=e52]:
+        - paragraph [ref=e53]: Administration
+        - list [ref=e54]:
+          - listitem [ref=e55]:
+            - link "Dashboard" [ref=e56] [cursor=pointer]:
+              - /url: /admin/dashboard
+              - img [ref=e58]
+              - generic [ref=e63]: Dashboard
+          - listitem [ref=e65]:
+            - link "Approvals" [ref=e66] [cursor=pointer]:
+              - /url: /admin/approvals
+              - img [ref=e68]
+              - generic [ref=e71]: Approvals
+          - listitem [ref=e72]:
+            - link "Medicines" [ref=e73] [cursor=pointer]:
+              - /url: /admin/medicines
+              - img [ref=e75]
+              - generic [ref=e78]: Medicines
+      - generic [ref=e79]:
+        - generic [ref=e80]:
+          - generic [ref=e81]: A
+          - generic [ref=e82]:
+            - paragraph [ref=e83]: admin
+            - paragraph [ref=e84]: admin
+        - button "Sign Out" [ref=e85] [cursor=pointer]:
+          - img [ref=e87]
+          - generic [ref=e90]: Sign Out
+    - generic [ref=e91]:
+      - banner [ref=e92]:
+        - button "Toggle menu" [ref=e93] [cursor=pointer]:
+          - img [ref=e94]
+        - generic [ref=e95]:
+          - img [ref=e97]
+          - textbox "Search patients, prescriptions…" [ref=e100]
+          - generic [ref=e101]: ⌘K
+        - generic [ref=e102]:
+          - button "Notifications" [ref=e104] [cursor=pointer]:
+            - img [ref=e106]
+          - generic [ref=e109]:
+            - generic [ref=e110]: A
+            - generic [ref=e111]:
+              - paragraph [ref=e112]: admin
+              - paragraph [ref=e113]: admin
+      - main [ref=e114]:
+        - generic [ref=e115]:
+          - generic [ref=e116]:
+            - generic [ref=e117]:
+              - heading "Platform Overview" [level=1] [ref=e118]
+              - paragraph [ref=e119]: Wednesday, 17 June 2026
+            - button "Review Approvals" [ref=e120] [cursor=pointer]:
+              - img [ref=e121]
+              - text: Review Approvals
+          - generic [ref=e124]:
+            - generic [ref=e125]:
+              - img [ref=e129]
+              - paragraph [ref=e132]: "0"
+              - paragraph [ref=e133]: Registered Doctors
+              - paragraph [ref=e134]: All approved
+            - generic [ref=e135]:
+              - img [ref=e139]
+              - paragraph [ref=e142]: "0"
+              - paragraph [ref=e143]: Pending Approvals
+              - paragraph [ref=e144]: Awaiting review
+            - generic [ref=e145]:
+              - img [ref=e149]
+              - paragraph [ref=e154]: "0"
+              - paragraph [ref=e155]: Total Patients
+              - paragraph [ref=e156]: Platform-wide
+            - generic [ref=e157]:
+              - img [ref=e161]
+              - paragraph [ref=e164]: "0"
+              - paragraph [ref=e165]: Total Prescriptions
+              - paragraph [ref=e166]: All time
+          - generic [ref=e167]:
+            - generic [ref=e169]:
+              - heading "Platform Growth" [level=2] [ref=e170]
+              - paragraph [ref=e171]: Prescriptions written per day — last 30 days
+            - generic [ref=e172]:
+              - img [ref=e174]
+              - paragraph [ref=e177]: No prescription activity in the last 30 days.
+          - generic [ref=e178]:
+            - generic [ref=e179]:
+              - generic [ref=e181]:
+                - heading "Top Medicines" [level=2] [ref=e182]
+                - paragraph [ref=e183]: Most prescribed across all doctors
+              - generic [ref=e185]:
+                - img [ref=e187]
+                - paragraph [ref=e190]: No medicine data yet.
+            - generic [ref=e191]:
+              - generic [ref=e193]:
+                - heading "Doctor Activity" [level=2] [ref=e194]
+                - paragraph [ref=e195]: Prescriptions by doctor
+              - generic [ref=e197]:
+                - img [ref=e199]
+                - paragraph [ref=e202]: No doctor activity yet.
+          - generic [ref=e203]:
+            - heading "Admin Tools" [level=2] [ref=e204]
+            - generic [ref=e205]:
+              - button "Doctor Approvals Review registrations" [ref=e206] [cursor=pointer]:
+                - img [ref=e208]
+                - generic [ref=e211]:
+                  - paragraph [ref=e212]: Doctor Approvals
+                  - paragraph [ref=e213]: Review registrations
+              - button "Medicine Database Import / export CSV" [ref=e214] [cursor=pointer]:
+                - img [ref=e216]
+                - generic [ref=e219]:
+                  - paragraph [ref=e220]: Medicine Database
+                  - paragraph [ref=e221]: Import / export CSV
+              - button "Doctor View Preview doctor portal" [ref=e222] [cursor=pointer]:
+                - img [ref=e224]
+                - generic [ref=e229]:
+                  - paragraph [ref=e230]: Doctor View
+                  - paragraph [ref=e231]: Preview doctor portal

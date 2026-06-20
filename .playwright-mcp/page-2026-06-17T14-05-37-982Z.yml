@@ -1,0 +1,152 @@
+- generic [ref=e2]:
+  - status [ref=e42]: Welcome back, DrTestDoctor
+  - generic [ref=e43]:
+    - complementary [ref=e44]:
+      - generic [ref=e45]:
+        - img [ref=e47]
+        - generic [ref=e49]:
+          - paragraph [ref=e50]: Auoshadh
+          - paragraph [ref=e51]: Medical Platform
+      - navigation [ref=e52]:
+        - paragraph [ref=e53]: Workspace
+        - list [ref=e54]:
+          - listitem [ref=e55]:
+            - link "Dashboard" [ref=e56] [cursor=pointer]:
+              - /url: /dashboard
+              - img [ref=e58]
+              - generic [ref=e63]: Dashboard
+          - listitem [ref=e65]:
+            - link "Patients" [ref=e66] [cursor=pointer]:
+              - /url: /patients
+              - img [ref=e68]
+              - generic [ref=e72]: Patients
+          - listitem [ref=e73]:
+            - link "Prescriptions" [ref=e74] [cursor=pointer]:
+              - /url: /prescriptions
+              - img [ref=e76]
+              - generic [ref=e79]: Prescriptions
+          - listitem [ref=e80]:
+            - link "Clinic" [ref=e81] [cursor=pointer]:
+              - /url: /clinic-profile
+              - img [ref=e83]
+              - generic [ref=e86]: Clinic
+        - generic [ref=e87]:
+          - paragraph [ref=e88]: Quick Actions
+          - button "New Prescription" [ref=e89] [cursor=pointer]:
+            - img [ref=e91]
+            - generic [ref=e92]: New Prescription
+      - generic [ref=e93]:
+        - generic [ref=e94]:
+          - generic [ref=e95]: D
+          - generic [ref=e96]:
+            - paragraph [ref=e97]: DrTestDoctor
+            - paragraph [ref=e98]: Dr · General Physician
+        - button "Sign Out" [ref=e99] [cursor=pointer]:
+          - img [ref=e101]
+          - generic [ref=e104]: Sign Out
+    - generic [ref=e105]:
+      - banner [ref=e106]:
+        - button "Toggle menu" [ref=e107] [cursor=pointer]:
+          - img [ref=e108]
+        - generic [ref=e109]:
+          - img [ref=e111]
+          - textbox "Search patients, prescriptions…" [ref=e114]
+          - generic [ref=e115]: ⌘K
+        - generic [ref=e116]:
+          - button "Notifications" [ref=e118] [cursor=pointer]:
+            - img [ref=e120]
+          - generic [ref=e123]:
+            - generic [ref=e124]: D
+            - generic [ref=e125]:
+              - paragraph [ref=e126]: DrTestDoctor
+              - paragraph [ref=e127]: Dr · General Physician
+      - main [ref=e128]:
+        - generic [ref=e129]:
+          - generic [ref=e130]:
+            - generic [ref=e131]:
+              - heading "Good evening, Dr. DrTestDoctor" [level=1] [ref=e132]
+              - paragraph [ref=e133]:
+                - text: Wednesday, 17 June 2026
+                - generic [ref=e134]: · Test Clinic
+            - button "New Prescription" [ref=e135] [cursor=pointer]:
+              - img [ref=e136]
+              - text: New Prescription
+          - generic [ref=e137]:
+            - generic [ref=e138]:
+              - img [ref=e142]
+              - paragraph [ref=e146]: "0"
+              - paragraph [ref=e147]: Total Patients
+              - paragraph [ref=e148]: Registered in system
+            - generic [ref=e149]:
+              - img [ref=e153]
+              - paragraph [ref=e156]: "0"
+              - paragraph [ref=e157]: Today's Prescriptions
+              - paragraph [ref=e158]: Written today
+            - generic [ref=e159]:
+              - img [ref=e163]
+              - paragraph [ref=e165]: "0"
+              - paragraph [ref=e166]: This Month
+              - paragraph [ref=e167]: 0 this week
+            - generic [ref=e168]:
+              - img [ref=e172]
+              - paragraph [ref=e174]: 0%
+              - paragraph [ref=e175]: Return Rate
+              - paragraph [ref=e176]: 90-day cohort
+          - generic [ref=e177]:
+            - generic [ref=e178]:
+              - heading "Top Prescribed Medicines" [level=2] [ref=e180]
+              - generic [ref=e181]:
+                - img [ref=e183]
+                - paragraph [ref=e186]: No prescription data yet
+                - paragraph [ref=e187]: Start writing prescriptions to see analytics here
+                - button "Write Prescription" [ref=e188] [cursor=pointer]:
+                  - img [ref=e189]
+                  - text: Write Prescription
+            - generic [ref=e190]:
+              - heading "Prescription Status" [level=2] [ref=e192]
+              - generic [ref=e193]:
+                - img [ref=e195]
+                - paragraph [ref=e198]: No data yet
+                - paragraph [ref=e199]: Prescriptions will appear here
+          - generic [ref=e200]:
+            - generic [ref=e201]:
+              - generic [ref=e203]:
+                - heading "Recent Patients" [level=2] [ref=e204]
+                - button "View all" [ref=e205]:
+                  - text: View all
+                  - img [ref=e206]
+              - generic [ref=e208]:
+                - paragraph [ref=e209]: No patients registered yet.
+                - button "Add First Patient" [ref=e210] [cursor=pointer]
+            - generic [ref=e211]:
+              - generic [ref=e213]:
+                - heading "Recent Prescriptions" [level=2] [ref=e214]
+                - button "View all" [ref=e215]:
+                  - text: View all
+                  - img [ref=e216]
+              - generic [ref=e218]:
+                - paragraph [ref=e219]: No prescriptions yet.
+                - button "Write Prescription" [ref=e220] [cursor=pointer]
+          - generic [ref=e221]:
+            - heading "Quick Actions" [level=2] [ref=e222]
+            - generic [ref=e223]:
+              - button "New Prescription Write a new Rx" [ref=e224] [cursor=pointer]:
+                - img [ref=e226]
+                - generic [ref=e229]:
+                  - paragraph [ref=e230]: New Prescription
+                  - paragraph [ref=e231]: Write a new Rx
+              - button "Add Patient Register patient" [ref=e232] [cursor=pointer]:
+                - img [ref=e234]
+                - generic [ref=e237]:
+                  - paragraph [ref=e238]: Add Patient
+                  - paragraph [ref=e239]: Register patient
+              - button "Prescriptions View all Rx" [ref=e240] [cursor=pointer]:
+                - img [ref=e242]
+                - generic [ref=e243]:
+                  - paragraph [ref=e244]: Prescriptions
+                  - paragraph [ref=e245]: View all Rx
+              - button "Clinic Profile Manage settings" [ref=e246] [cursor=pointer]:
+                - img [ref=e248]
+                - generic [ref=e251]:
+                  - paragraph [ref=e252]: Clinic Profile
+                  - paragraph [ref=e253]: Manage settings

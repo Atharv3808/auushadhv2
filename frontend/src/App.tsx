@@ -18,6 +18,9 @@ import AdminApprovals from './pages/AdminApprovals';
 import MedicineAdmin from './pages/MedicineAdmin';
 import ClinicProfile from './pages/ClinicProfile';
 import VerifyPrescription from './pages/VerifyPrescription';
+import Templates from './pages/Templates';
+import AccountSettings from './pages/AccountSettings';
+import AdminAuditLog from './pages/AdminAuditLog';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import InstallPrompt from './components/InstallPrompt';
@@ -80,7 +83,10 @@ function App() {
             <Route path="prescriptions" element={<DoctorRoute><ErrorBoundary><Prescriptions /></ErrorBoundary></DoctorRoute>} />
             <Route path="prescriptions/new" element={<DoctorRoute><ErrorBoundary><PrescriptionBuilder /></ErrorBoundary></DoctorRoute>} />
             <Route path="prescriptions/:id" element={<DoctorRoute><ErrorBoundary><PrescriptionBuilder /></ErrorBoundary></DoctorRoute>} />
+            <Route path="templates" element={<DoctorRoute><ErrorBoundary><Templates /></ErrorBoundary></DoctorRoute>} />
+            <Route path="account" element={<DoctorRoute><ErrorBoundary><AccountSettings /></ErrorBoundary></DoctorRoute>} />
             <Route path="admin/dashboard" element={<AdminRoute><ErrorBoundary><AdminDashboard /></ErrorBoundary></AdminRoute>} />
+            <Route path="admin/audit-log" element={<AdminRoute><ErrorBoundary><AdminAuditLog /></ErrorBoundary></AdminRoute>} />
             <Route path="admin/approvals" element={<AdminRoute><ErrorBoundary><AdminApprovals /></ErrorBoundary></AdminRoute>} />
             <Route path="admin/medicines" element={<AdminRoute><ErrorBoundary><MedicineAdmin /></ErrorBoundary></AdminRoute>} />
           </Route>

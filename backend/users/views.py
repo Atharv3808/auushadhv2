@@ -24,6 +24,66 @@ class AuthRateThrottle(AnonRateThrottle):
     scope = 'auth'
 
 
+class ChangePasswordView(APIView):
+    """Authenticated user changes their own password."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        old_password = request.data.get('old_password', '')
+        new_password = request.data.get('new_password', '')
+
+        if not user.check_password(old_password):
+            return Response({'old_password': ['Incorrect password.']}, status=status.HTTP_400_BAD_REQUEST)
+        if len(new_password) < 8:
+            return Response({'new_password': ['Password must be at least 8 characters.']}, status=status.HTTP_400_BAD_REQUEST)
+        if old_password == new_password:
+            return Response({'new_password': ['New password must differ from current password.']}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+        log_action(user, 'PASSWORD_CHANGED', request, {})
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ResendVerificationView(APIView):
+    """Resend email verification link for the authenticated user (rate-limited to once per 60 s)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        if user.email_verified:
+            return Response({'detail': 'Email is already verified.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        now = timezone.now()
+        if user.email_verification_sent_at and (now - user.email_verification_sent_at).total_seconds() < 60:
+            return Response({'detail': 'Please wait before requesting another verification email.'}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+        import secrets
+        from django.core.mail import send_mail
+        from django.conf import settings as django_settings
+
+        token = secrets.token_urlsafe(32)
+        user.email_verification_token = token
+        user.email_verification_sent_at = now
+        user.save(update_fields=['email_verification_token', 'email_verification_sent_at'])
+
+        verify_url = f"{django_settings.FRONTEND_URL}/verify-email/{token}"
+        try:
+            send_mail(
+                subject='Verify your Auushadh email',
+                message=f'Click to verify: {verify_url}',
+                from_email=django_settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=True,
+            )
+        except Exception:
+            pass
+
+        log_action(user, 'VERIFICATION_EMAIL_RESENT', request, {})
+        return Response({'detail': 'Verification email sent.'}, status=status.HTTP_200_OK)
+
+
 class RegistrationView(generics.CreateAPIView):
     serializer_class = RegistrationSerializer
     permission_classes = [permissions.AllowAny]
@@ -62,7 +122,7 @@ class LogoutView(APIView):
         except TokenError:
             return Response({"detail": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
         log_action(request.user, 'LOGOUT', request, {})
-        return Response(status=status.HTTP_205_RESET_CONTENT)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ForgotPasswordView(generics.GenericAPIView):
@@ -153,7 +213,7 @@ class AdminAnalyticsView(APIView):
 
         medicine_trends = (
             PrescriptionItem.objects.filter(prescription__is_draft=False, prescription__created_at__gte=thirty_days_ago)
-            .values('medicine__generic_name').annotate(count=Count('id')).order_by('-count')[:10]
+            .values('medicine__name').annotate(count=Count('id')).order_by('-count')[:10]
         )
 
         doctor_activity = (
@@ -162,7 +222,7 @@ class AdminAnalyticsView(APIView):
 
         return Response({
             'growth': [{'date': str(g['day']), 'count': g['count']} for g in growth],
-            'medicine_trends': [{'name': m['medicine__generic_name'], 'count': m['count']} for m in medicine_trends],
+            'medicine_trends': [{'name': m['medicine__name'], 'count': m['count']} for m in medicine_trends],
             'doctor_activity': [{'doctor': d['doctor__username'], 'count': d['count']} for d in doctor_activity],
         })
 

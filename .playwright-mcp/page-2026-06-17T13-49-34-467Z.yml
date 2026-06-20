@@ -1,0 +1,44 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e6]:
+      - img [ref=e8]
+      - generic [ref=e10]: Auoshadh
+    - heading "Create your account" [level=1] [ref=e11]
+    - paragraph [ref=e12]: Register as a doctor · Subject to admin approval
+  - generic [ref=e13]:
+    - generic [ref=e14]:
+      - generic [ref=e16]:
+        - generic [ref=e17]: ✓
+        - generic [ref=e18]: Personal & License
+      - generic [ref=e21]:
+        - generic [ref=e22]: "2"
+        - generic [ref=e23]: Account
+      - generic [ref=e26]:
+        - generic [ref=e27]: "3"
+        - generic [ref=e28]: Clinic Details
+    - generic [ref=e29]:
+      - generic [ref=e57]:
+        - generic [ref=e58]:
+          - generic [ref=e59]: Email Address *
+          - textbox "doctor@clinic.com" [ref=e60]
+        - generic [ref=e61]:
+          - generic [ref=e62]: Password *
+          - textbox "Min. 8 characters" [ref=e63]
+        - generic [ref=e64]:
+          - paragraph [ref=e65]: Password requirements
+          - list [ref=e66]:
+            - listitem [ref=e67]: At least 8 characters
+            - listitem [ref=e68]: Avoid common words
+      - generic [ref=e49]:
+        - button "Back" [ref=e70] [cursor=pointer]:
+          - img [ref=e71]
+          - text: Back
+        - generic [ref=e50]:
+          - generic [ref=e51]: Step 2 of 3
+          - button "Continue" [active] [ref=e52] [cursor=pointer]:
+            - text: Continue
+            - img [ref=e53]
+  - paragraph [ref=e55]:
+    - text: Already have an account?
+    - link "Sign in" [ref=e56] [cursor=pointer]:
+      - /url: /login

@@ -7,7 +7,12 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.template.loader import render_to_string
 from django.utils import timezone
-from weasyprint import HTML
+try:
+    from weasyprint import HTML as _WeasyHTML
+    WEASYPRINT_AVAILABLE = True
+except (OSError, ImportError, Exception):
+    _WeasyHTML = None
+    WEASYPRINT_AVAILABLE = False
 
 
 def _qr_base64(prescription_number):
@@ -50,13 +55,11 @@ def build_snapshot(prescription):
         },
         'items': [
             {
-                'medicine_name': item.medicine.generic_name,
+                'medicine_name': item.medicine.name,
                 'dosage': item.dosage,
                 'frequency': item.frequency,
                 'duration': item.duration,
                 'notes': item.notes,
-                'schedule_h': item.medicine.schedule_h,
-                'schedule_h1': item.medicine.schedule_h1,
             }
             for item in prescription.items.select_related('medicine').all()
         ],
@@ -79,7 +82,9 @@ def generate_prescription_pdf(prescription):
         'qr_base64': _qr_base64(prescription.prescription_number),
     })
 
-    pdf_bytes = HTML(string=html_content).write_pdf()
+    if not WEASYPRINT_AVAILABLE:
+        raise RuntimeError("PDF generation is unavailable on this system (WeasyPrint requires GTK/Pango).")
+    pdf_bytes = _WeasyHTML(string=html_content).write_pdf()
     filename = f"{prescription.prescription_number}.pdf"
     prescription.pdf_file.save(filename, ContentFile(pdf_bytes), save=False)
     prescription.save(update_fields=['pdf_file', 'valid_until'])

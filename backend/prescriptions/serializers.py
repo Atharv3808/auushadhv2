@@ -5,6 +5,7 @@ from .models import (
     PrescriptionTemplate,
     PrescriptionTemplateItem,
 )
+from medicines.models import Medicine
 from medicines.serializers import MedicineSerializer
 from patients.serializers import PatientSerializer
 
@@ -16,6 +17,15 @@ class PrescriptionItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = PrescriptionItem
         fields = '__all__'
+
+    def validate_medicine_id(self, value):
+        try:
+            medicine = Medicine.objects.get(pk=value)
+        except Medicine.DoesNotExist:
+            raise serializers.ValidationError("Medicine not found.")
+        if medicine.is_discontinued:
+            raise serializers.ValidationError(f"'{medicine.name}' is discontinued and cannot be prescribed.")
+        return value
 
     def validate_dosage(self, value):
         if not value or not value.strip():

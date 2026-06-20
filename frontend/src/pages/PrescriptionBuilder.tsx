@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import api, { API_ORIGIN, extractErrorMessage } from '../services/api';
 import { useAuthStore } from '../store/authStore';
+import TemplatePreviewModal from '../components/TemplatePreviewModal';
+import TemplateEditModal from '../components/TemplateEditModal';
 import type {
   DoctorProfile, InteractionAlert, Medicine, Patient,
   Prescription, PrescriptionItem, PrescriptionTemplate,
@@ -312,6 +314,12 @@ const PrescriptionBuilder = () => {
   const [savedAt, setSavedAt]                 = useState<Date | null>(null);
   const [saving, setSaving]                   = useState(false);
   const [mobileStep, setMobileStep]           = useState<'builder' | 'preview'>('builder');
+  const [templateSearch, setTemplateSearch]   = useState('');
+  const [previewTemplate, setPreviewTemplate] = useState<PrescriptionTemplate | null>(null);
+  const [editTemplate, setEditTemplate]       = useState<PrescriptionTemplate | null | undefined>(undefined);
+  const [saveAsModalOpen, setSaveAsModalOpen] = useState(false);
+  const [saveAsName, setSaveAsName]           = useState('');
+  const [pendingTemplateId, setPendingTemplateId] = useState<number | null>(null);
 
   const debounceRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autosaveRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -333,7 +341,17 @@ const PrescriptionBuilder = () => {
       if (preId) setSelectedPatientId(Number(preId));
     });
     api.get('/prescriptions/templates/').then(r => setTemplates(r.data.results ?? r.data));
-  }, [searchParams]);
+    /* Capture template param for auto-apply after patient selection */
+    const tplId = searchParams.get('template');
+    if (tplId && !id) setPendingTemplateId(Number(tplId));
+  }, [searchParams, id]);
+
+  /* Auto-apply template once patient is selected */
+  useEffect(() => {
+    if (!pendingTemplateId || !selectedPatientId || prescription) return;
+    void handleApplyTemplate(pendingTemplateId).then(() => setPendingTemplateId(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingTemplateId, selectedPatientId]);
 
   /* Load existing prescription when editing */
   useEffect(() => {
@@ -375,7 +393,7 @@ const PrescriptionBuilder = () => {
   const handleWhatsApp = () => {
     if (!prescription || !isFinalized) return;
     const url = `${window.location.origin}/verify/${prescription.prescription_number}`;
-    const msg = `Prescription ${prescription.prescription_number}\nDoctor: ${prescription.doctor}\nValid until: ${prescription.valid_until}\nVerify: ${url}`;
+    const msg = `Prescription ${prescription.prescription_number}\nDoctor: ${doctorName}\nValid until: ${prescription.valid_until}\nVerify: ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
@@ -516,12 +534,12 @@ const PrescriptionBuilder = () => {
   };
 
   const handleSaveAsTemplate = async () => {
-    if (!prescription) return;
-    const name = window.prompt('Template name:');
-    if (!name) return;
+    if (!prescription || !saveAsName.trim()) return;
     try {
-      await api.post(`/prescriptions/${prescription.id}/save-as-template/`, { name });
+      await api.post(`/prescriptions/${prescription.id}/save-as-template/`, { name: saveAsName.trim() });
       toast.success('Saved as template');
+      setSaveAsModalOpen(false);
+      setSaveAsName('');
       const r = await api.get('/prescriptions/templates/');
       setTemplates(r.data.results ?? r.data);
     } catch (err) { toast.error(extractErrorMessage(err, 'Failed to save template.')); }
@@ -657,34 +675,49 @@ const PrescriptionBuilder = () => {
           {/* Templates */}
           {templates.length > 0 && (
             <div className="card p-4 space-y-2">
-              <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>Templates</p>
+              <div className="flex items-center justify-between">
+                <p className="text-[12px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>Templates</p>
+              </div>
+              {/* Sidebar search */}
+              {templates.length > 3 && (
+                <input
+                  value={templateSearch}
+                  onChange={e => setTemplateSearch(e.target.value)}
+                  placeholder="Filter templates…"
+                  className="input-field text-[12px]"
+                  style={{ padding: '5px 10px' }}
+                />
+              )}
               <div className="space-y-1">
-                {templates.map(t => (
-                  <div key={t.id} className="flex items-center gap-1">
-                    <button
-                      disabled={!!prescription}
-                      onClick={() => !prescription && handleApplyTemplate(t.id)}
-                      className="flex-1 text-left px-3 py-2 rounded-xl text-[13px] transition-colors hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ color: 'var(--text-primary)' }}
-                      title={prescription ? 'Templates can only be applied to a new prescription' : `Apply "${t.name}"`}
-                    >
-                      <span className="font-medium">{t.name}</span>
-                      <span className="text-[11px] ml-1" style={{ color: 'var(--text-tertiary)' }}>x{t.usage_count}</span>
-                    </button>
-                    <button
-                      onClick={() => handleDeleteTemplate(t.id)}
-                      style={{ color: 'var(--danger)', padding: 4, background: 'none', border: 'none', cursor: 'pointer' }}
-                      title="Delete template"
-                    >
-                      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                        <path d="M10 11v6m4-6v6"/>
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+                {templates
+                  .filter(t => !templateSearch || t.name.toLowerCase().includes(templateSearch.toLowerCase()))
+                  .map(t => (
+                    <div key={t.id} className="flex items-center gap-1">
+                      <button
+                        onClick={() => setPreviewTemplate(t)}
+                        className="flex-1 text-left px-3 py-2 rounded-xl text-[13px] transition-colors hover:bg-gray-50"
+                        style={{ color: 'var(--text-primary)' }}
+                        title={`Preview "${t.name}"`}
+                      >
+                        <span className="font-medium">{t.name}</span>
+                        <span className="text-[11px] ml-1" style={{ color: 'var(--text-tertiary)' }}>
+                          {t.items.length}med · {t.usage_count}×
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteTemplate(t.id)}
+                        style={{ color: 'var(--danger)', padding: 4, background: 'none', border: 'none', cursor: 'pointer' }}
+                        title="Delete template"
+                      >
+                        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <polyline points="3 6 5 6 21 6"/>
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                          <path d="M10 11v6m4-6v6"/>
+                          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
               </div>
             </div>
           )}
@@ -996,7 +1029,7 @@ const PrescriptionBuilder = () => {
                 </button>
               )}
               {prescription && (
-                <button onClick={handleSaveAsTemplate} className="btn btn-ghost">
+                <button onClick={() => { setSaveAsName(''); setSaveAsModalOpen(true); }} className="btn btn-ghost">
                   Save as Template
                 </button>
               )}
@@ -1059,13 +1092,68 @@ const PrescriptionBuilder = () => {
             items={items}
             prescription={prescription}
             doctorName={doctorName}
-            clinicName="Your Clinic"
+            clinicName={doctorProfile?.clinic?.name ?? 'Clinic'}
             onPrint={() => window.print()}
             onWhatsApp={handleWhatsApp}
             doctorProfile={doctorProfile}
           />
         </div>
       </div>
+
+      {/* Template preview modal */}
+      {previewTemplate && (
+        <TemplatePreviewModal
+          template={previewTemplate}
+          onClose={() => setPreviewTemplate(null)}
+          onEdit={t => { setPreviewTemplate(null); setEditTemplate(t); }}
+        />
+      )}
+
+      {/* Template edit modal (from sidebar edit shortcut) */}
+      {editTemplate !== undefined && (
+        <TemplateEditModal
+          template={editTemplate}
+          onClose={() => setEditTemplate(undefined)}
+          onSaved={saved => {
+            setTemplates(prev => {
+              const idx = prev.findIndex(t => t.id === saved.id);
+              if (idx >= 0) { const next = [...prev]; next[idx] = saved; return next; }
+              return [saved, ...prev];
+            });
+            setEditTemplate(undefined);
+          }}
+        />
+      )}
+
+      {/* Save-as-template modal */}
+      {saveAsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.5)' }}
+          onClick={() => setSaveAsModalOpen(false)}
+        >
+          <div
+            className="card p-5 w-full max-w-sm space-y-4"
+            onClick={e => e.stopPropagation()}
+          >
+            <h2 className="font-bold text-[16px]" style={{ color: 'var(--text-primary)' }}>Save as Template</h2>
+            <input
+              value={saveAsName}
+              onChange={e => setSaveAsName(e.target.value)}
+              placeholder="Template name…"
+              className="input-field"
+              autoFocus
+              onKeyDown={e => { if (e.key === 'Enter') void handleSaveAsTemplate(); if (e.key === 'Escape') setSaveAsModalOpen(false); }}
+            />
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setSaveAsModalOpen(false)} className="btn btn-ghost">Cancel</button>
+              <button onClick={() => void handleSaveAsTemplate()} className="btn btn-primary" disabled={!saveAsName.trim()}>
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -261,25 +261,28 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
+    const signal = controller.signal;
     (async () => {
       try {
         const [pRes, rxRes, profRes, aRes] = await Promise.all([
-          api.get('/patients/'),
-          api.get('/prescriptions/'),
-          api.get('/auth/profile/'),
-          api.get('/prescriptions/analytics/'),
+          api.get('/patients/', { signal }),
+          api.get('/prescriptions/', { signal }),
+          api.get('/auth/profile/', { signal }),
+          api.get('/prescriptions/analytics/', { signal }),
         ]);
         setPatients(pRes.data.results ?? pRes.data);
         setPrescriptions(rxRes.data.results ?? rxRes.data);
         setDoctorProfile(profRes.data);
         setUser(profRes.data.user);
         setAnalytics(aRes.data);
-      } catch (err) {
-        console.error('Dashboard fetch failed:', err);
+      } catch (err: any) {
+        if (err?.code !== 'ERR_CANCELED') console.error('Dashboard fetch failed:', err);
       } finally {
         setLoading(false);
       }
     })();
+    return () => controller.abort();
   }, [setUser, setDoctorProfile]);
 
   if (loading) return <DashboardSkeleton />;

@@ -1,0 +1,81 @@
+- generic [ref=e4]:
+  - complementary [ref=e5]:
+    - generic [ref=e6]:
+      - img [ref=e8]
+      - generic [ref=e10]:
+        - paragraph [ref=e11]: Auoshadh
+        - paragraph [ref=e12]: Medical Platform
+    - navigation [ref=e13]:
+      - paragraph [ref=e14]: Administration
+      - list [ref=e15]:
+        - listitem [ref=e16]:
+          - link "Dashboard" [ref=e17] [cursor=pointer]:
+            - /url: /admin/dashboard
+            - img [ref=e19]
+            - generic [ref=e24]: Dashboard
+        - listitem [ref=e25]:
+          - link "Approvals" [ref=e26] [cursor=pointer]:
+            - /url: /admin/approvals
+            - img [ref=e28]
+            - generic [ref=e31]: Approvals
+        - listitem [ref=e32]:
+          - link "Medicines" [ref=e33] [cursor=pointer]:
+            - /url: /admin/medicines
+            - img [ref=e35]
+            - generic [ref=e38]: Medicines
+    - generic [ref=e40]:
+      - generic [ref=e41]:
+        - generic [ref=e42]: A
+        - generic [ref=e43]:
+          - paragraph [ref=e44]: admin
+          - paragraph [ref=e45]: admin
+      - button "Sign Out" [ref=e46] [cursor=pointer]:
+        - img [ref=e48]
+        - generic [ref=e51]: Sign Out
+  - generic [ref=e52]:
+    - banner [ref=e53]:
+      - button "Toggle menu" [active] [ref=e54] [cursor=pointer]:
+        - img [ref=e55]
+      - generic [ref=e56]:
+        - img [ref=e58]
+        - textbox "Search patients, prescriptions…" [ref=e61]
+        - generic [ref=e62]: ⌘K
+      - generic [ref=e63]:
+        - button "Notifications" [ref=e65] [cursor=pointer]:
+          - img [ref=e67]
+        - generic [ref=e70]:
+          - generic [ref=e71]: A
+          - generic [ref=e72]:
+            - paragraph [ref=e73]: admin
+            - paragraph [ref=e74]: admin
+    - main [ref=e75]:
+      - generic [ref=e76]:
+        - generic [ref=e77]:
+          - generic [ref=e78]:
+            - heading "Medicine Database" [level=1] [ref=e79]
+            - paragraph [ref=e80]: 0 medicines in the system
+          - generic [ref=e81]:
+            - button "Import CSV" [ref=e82] [cursor=pointer]:
+              - img [ref=e83]
+              - text: Import CSV
+            - button "Export CSV" [ref=e86] [cursor=pointer]:
+              - img [ref=e87]
+              - text: Export CSV
+        - generic [ref=e90]:
+          - img [ref=e91]
+          - textbox "Search by name, category, brand…" [ref=e94]
+        - table [ref=e97]:
+          - rowgroup [ref=e98]:
+            - row "Generic Name Category Brand Names Schedule Default Dosage" [ref=e99]:
+              - columnheader "Generic Name" [ref=e100]
+              - columnheader "Category" [ref=e101]
+              - columnheader "Brand Names" [ref=e102]
+              - columnheader "Schedule" [ref=e103]
+              - columnheader "Default Dosage" [ref=e104]
+          - rowgroup [ref=e105]:
+            - row "No medicines in the database yet Import a CSV file to add medicines" [ref=e106]:
+              - cell "No medicines in the database yet Import a CSV file to add medicines" [ref=e107]:
+                - generic [ref=e108]:
+                  - img [ref=e110]
+                  - paragraph [ref=e113]: No medicines in the database yet
+                  - paragraph [ref=e114]: Import a CSV file to add medicines

@@ -1,0 +1,56 @@
+- generic [ref=e4]:
+  - complementary [ref=e5]:
+    - generic [ref=e6]:
+      - img [ref=e8]
+      - generic [ref=e10]:
+        - paragraph [ref=e11]: Auoshadh
+        - paragraph [ref=e12]: Medical Platform
+    - navigation [ref=e13]:
+      - paragraph [ref=e14]: Workspace
+      - list [ref=e15]:
+        - listitem [ref=e16]:
+          - link "Dashboard" [ref=e17] [cursor=pointer]:
+            - /url: /dashboard
+            - img [ref=e19]
+            - generic [ref=e24]: Dashboard
+        - listitem [ref=e26]:
+          - link "Patients" [ref=e27] [cursor=pointer]:
+            - /url: /patients
+            - img [ref=e29]
+            - generic [ref=e33]: Patients
+        - listitem [ref=e34]:
+          - link "Prescriptions" [ref=e35] [cursor=pointer]:
+            - /url: /prescriptions
+            - img [ref=e37]
+            - generic [ref=e40]: Prescriptions
+        - listitem [ref=e41]:
+          - link "Clinic" [ref=e42] [cursor=pointer]:
+            - /url: /clinic-profile
+            - img [ref=e44]
+            - generic [ref=e47]: Clinic
+    - generic [ref=e48]:
+      - generic [ref=e49]:
+        - generic [ref=e50]: D
+        - generic [ref=e51]:
+          - paragraph [ref=e52]: Doctor
+          - paragraph [ref=e53]: doctor
+      - button "Sign Out" [ref=e54] [cursor=pointer]:
+        - img [ref=e56]
+        - generic [ref=e59]: Sign Out
+  - generic [ref=e60]:
+    - banner [ref=e61]:
+      - button "Toggle menu" [ref=e62] [cursor=pointer]:
+        - img [ref=e63]
+      - generic [ref=e64]:
+        - img [ref=e66]
+        - textbox "Search patients, prescriptions…" [ref=e69]
+        - generic [ref=e70]: ⌘K
+      - generic [ref=e71]:
+        - button "Notifications" [ref=e73] [cursor=pointer]:
+          - img [ref=e75]
+        - generic [ref=e78]:
+          - generic [ref=e79]: D
+          - generic [ref=e80]:
+            - paragraph [ref=e81]: Doctor
+            - paragraph [ref=e82]: doctor
+    - main [ref=e83]

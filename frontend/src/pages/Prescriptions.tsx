@@ -1,13 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import api, { API_ORIGIN, extractErrorMessage } from '../services/api';
-import type { Prescription } from '../types';
+import type { Prescription, Patient } from '../types';
 
 /* ─── Helpers ─────────────────────────────────────────────────────────────── */
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const validityBadge = (p: Prescription) => {
+  if (p.is_draft || !p.valid_until) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const exp = new Date(p.valid_until);
+  const diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+  if (diffDays < 0) return <span className="badge badge-danger text-[10px]">Expired</span>;
+  if (diffDays <= 7) return <span className="badge badge-warning text-[10px]">Expiring Soon</span>;
+  return null;
+};
 
 type StatusFilter = '' | 'draft' | 'finalized';
 
@@ -43,15 +54,13 @@ const EmptyState = ({ filtered, onClear, onNew }: { filtered: boolean; onClear: 
          style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}>
       {filtered ? (
         <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
       ) : (
         <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
           <polyline points="14 2 14 8 20 8"/>
           <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
         </svg>
       )}
     </div>
@@ -60,7 +69,7 @@ const EmptyState = ({ filtered, onClear, onNew }: { filtered: boolean; onClear: 
     </h3>
     <p className="text-[14px] max-w-xs" style={{ color: 'var(--text-secondary)' }}>
       {filtered
-        ? "Try adjusting your search or filters to find what you're looking for."
+        ? "Try adjusting your search or filters."
         : 'Write your first prescription to get started.'}
     </p>
     {filtered ? (
@@ -76,33 +85,120 @@ const EmptyState = ({ filtered, onClear, onNew }: { filtered: boolean; onClear: 
   </div>
 );
 
-/* ─── Row actions ─────────────────────────────────────────────────────────── */
-const RowActions = ({ p, onReuse }: { p: Prescription; onReuse: (id: number) => void }) => (
-  <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-    {p.pdf_file && (
-      <a
-        href={p.pdf_file.startsWith('http') ? p.pdf_file : `${API_ORIGIN}${p.pdf_file}`}
-        target="_blank"
-        rel="noreferrer"
-        className="btn btn-ghost btn-sm flex items-center gap-1.5"
-        title="Download PDF"
+/* ─── Detail Modal ────────────────────────────────────────────────────────── */
+const DetailModal = ({ p, onClose, onReuse }: { p: Prescription | null; onClose: () => void; onReuse: (id: number) => void }) => {
+  if (!p) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }} onClick={onClose}>
+      <motion.div
+        initial={{ opacity: 0, scale: .96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: .96 }}
+        transition={{ duration: .18 }}
+        className="card w-full max-w-lg overflow-hidden"
+        onClick={e => e.stopPropagation()}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        PDF
-      </a>
-    )}
-    {!p.is_draft && (
-      <button onClick={() => onReuse(p.id)} className="btn btn-ghost btn-sm flex items-center gap-1.5" title="Reuse this prescription">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.87"/>
-        </svg>
-        Reuse
-      </button>
-    )}
-  </div>
-);
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
+          <div>
+            <p className="font-bold text-[16px]" style={{ color: 'var(--text-primary)' }}>
+              {p.prescription_number ?? 'Draft Prescription'}
+            </p>
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              {p.patient?.name} · {formatDate(p.created_at)}
+            </p>
+          </div>
+          <button onClick={onClose} className="btn btn-ghost btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="px-5 py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+          {p.diagnosis && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-widest mb-1" style={{ color: 'var(--text-tertiary)' }}>Diagnosis</p>
+              <p className="text-[13px]" style={{ color: 'var(--text-primary)' }}>{p.diagnosis}</p>
+            </div>
+          )}
+
+          {/* Medicines */}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-widest mb-2" style={{ color: 'var(--text-tertiary)' }}>Medicines ({p.items?.length ?? 0})</p>
+            <div className="space-y-1.5">
+              {(p.items ?? []).map(item => (
+                <div key={item.id} className="flex items-start gap-2 p-2.5 rounded-xl text-[13px]" style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                  <div className="flex-1">
+                    <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{item.medicine?.name ?? 'Unknown'}</p>
+                    <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                      {[item.dosage, item.frequency, item.duration].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {(!p.items || p.items.length === 0) && (
+                <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>No medicines added.</p>
+              )}
+            </div>
+          </div>
+
+          {/* DDI alerts */}
+          {p.ddi_alerts?.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-widest mb-2" style={{ color: 'var(--text-tertiary)' }}>Drug Interactions</p>
+              <div className="space-y-1.5">
+                {p.ddi_alerts.map((a, i) => (
+                  <div key={i} className="flex items-start gap-2 p-2.5 rounded-xl text-[12px]"
+                    style={{ background: a.severity === 'CRITICAL' ? 'var(--danger-light)' : 'var(--warning-light)', color: a.severity === 'CRITICAL' ? '#991B1B' : '#92400E' }}>
+                    ⚠ {a.mechanism ?? `${a.drug_a}${a.drug_b ? ` + ${a.drug_b}` : ''}`}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {p.valid_until && (
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              Valid until: {formatDate(p.valid_until)}
+              {' '}{validityBadge(p)}
+            </p>
+          )}
+
+          {p.notes && (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-widest mb-1" style={{ color: 'var(--text-tertiary)' }}>Notes</p>
+              <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>{p.notes}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-3 border-t flex items-center gap-2 justify-end" style={{ borderColor: 'var(--border)' }}>
+          {p.pdf_file && (
+            <a
+              href={p.pdf_file.startsWith('http') ? p.pdf_file : `${API_ORIGIN}${p.pdf_file}`}
+              target="_blank" rel="noreferrer"
+              className="btn btn-ghost btn-sm flex items-center gap-1.5"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download PDF
+            </a>
+          )}
+          {!p.is_draft && (
+            <button onClick={() => { onReuse(p.id); onClose(); }} className="btn btn-primary btn-sm flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.87"/>
+              </svg>
+              Reuse
+            </button>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+};
 
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 const Prescriptions = () => {
@@ -110,48 +206,59 @@ const Prescriptions = () => {
   const [loading, setLoading]     = useState(true);
   const [search, setSearch]       = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
+  const [dateFrom, setDateFrom]   = useState('');
+  const [dateTo, setDateTo]       = useState('');
+  const [patientId, setPatientId] = useState('');
+  const [patients, setPatients]   = useState<Patient[]>([]);
   const [nextUrl, setNextUrl]     = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [detailRx, setDetailRx]   = useState<Prescription | null>(null);
   const navigate = useNavigate();
 
-  const fetchPrescriptions = async (params: Record<string, string> = {}) => {
+  useEffect(() => {
+    api.get('/patients/').then(r => setPatients(r.data.results ?? r.data)).catch(() => {});
+  }, []);
+
+  const buildParams = useCallback(() => {
+    const params: Record<string, string> = {};
+    if (search)       params.search    = search;
+    if (statusFilter) params.is_draft  = statusFilter === 'draft' ? 'true' : 'false';
+    if (dateFrom)     params.date_from = dateFrom;
+    if (dateTo)       params.date_to   = dateTo;
+    if (patientId)    params.patient_id = patientId;
+    return params;
+  }, [search, statusFilter, dateFrom, dateTo, patientId]);
+
+  const fetchPrescriptions = useCallback(async () => {
     try {
-      const res = await api.get('/prescriptions/', { params });
+      const res = await api.get('/prescriptions/', { params: buildParams() });
       setPrescriptions(res.data.results ?? res.data);
       setNextUrl(res.data.next ?? null);
-    } catch (err) {
-      console.error('Failed to fetch prescriptions:', err);
+    } catch {
+      toast.error('Failed to load prescriptions');
     } finally {
       setLoading(false);
     }
-  };
+  }, [buildParams]);
+
+  useEffect(() => {
+    const t = setTimeout(() => { void fetchPrescriptions(); }, 240);
+    return () => clearTimeout(t);
+  }, [fetchPrescriptions]);
 
   const handleLoadMore = async () => {
     if (!nextUrl) return;
     setLoadingMore(true);
     try {
       const res = await api.get(nextUrl);
-      const newResults: Prescription[] = res.data.results ?? res.data;
-      setPrescriptions(prev => [...prev, ...newResults]);
+      setPrescriptions(prev => [...prev, ...(res.data.results ?? res.data)]);
       setNextUrl(res.data.next ?? null);
-    } catch (err) {
-      console.error('Failed to load more prescriptions:', err);
+    } catch {
+      toast.error('Failed to load more');
     } finally {
       setLoadingMore(false);
     }
   };
-
-  useEffect(() => { setTimeout(() => { void fetchPrescriptions(); }, 0); }, []);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const params: Record<string, string> = {};
-      if (search)        params.search   = search;
-      if (statusFilter)  params.is_draft = statusFilter === 'draft' ? 'true' : 'false';
-      fetchPrescriptions(params);
-    }, 240);
-    return () => clearTimeout(t);
-  }, [search, statusFilter]);
 
   const handleReuse = async (id: number) => {
     try {
@@ -164,17 +271,16 @@ const Prescriptions = () => {
     }
   };
 
-  const clearFilters = () => { setSearch(''); setStatusFilter(''); };
-  const isFiltered = !!(search || statusFilter);
+  const clearFilters = () => { setSearch(''); setStatusFilter(''); setDateFrom(''); setDateTo(''); setPatientId(''); };
+  const isFiltered = !!(search || statusFilter || dateFrom || dateTo || patientId);
 
   if (loading) return <TableSkeleton />;
 
-  const draftCount    = prescriptions.filter(p => p.is_draft).length;
-  const finalCount    = prescriptions.filter(p => !p.is_draft).length;
+  const draftCount  = prescriptions.filter(p => p.is_draft).length;
+  const finalCount  = prescriptions.filter(p => !p.is_draft).length;
 
   return (
     <div className="space-y-5 animate-fadeIn">
-
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
@@ -192,44 +298,58 @@ const Prescriptions = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="card p-4 flex flex-wrap gap-3 items-end">
         {/* Search */}
-        <div className="search-bar flex-1 min-w-55 max-w-md">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-               style={{ color: 'var(--text-secondary)', flexShrink: 0 }}>
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search by patient name or Rx number…"
-          />
-          {search && (
-            <button onClick={() => setSearch('')} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          )}
+        <div className="flex-1 min-w-[200px]">
+          <label className="text-[11px] font-semibold uppercase tracking-widest block mb-1" style={{ color: 'var(--text-tertiary)' }}>Search</label>
+          <div className="search-bar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                 style={{ color: 'var(--text-secondary)', flexShrink: 0 }}>
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Patient, Rx number…" />
+          </div>
         </div>
 
         {/* Status chips */}
-        <div className="flex items-center gap-2">
-          {([['', 'All'], ['finalized', 'Finalized'], ['draft', 'Drafts']] as [StatusFilter, string][]).map(([val, label]) => (
-            <button
-              key={val}
-              onClick={() => setStatusFilter(val)}
-              className="btn btn-sm"
-              style={{
-                background: statusFilter === val ? 'var(--primary)' : '#fff',
-                color: statusFilter === val ? '#fff' : 'var(--text-secondary)',
-                border: `1.5px solid ${statusFilter === val ? 'var(--primary)' : 'var(--border)'}`,
-              }}
-            >
-              {label}
-            </button>
-          ))}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-widest block mb-1" style={{ color: 'var(--text-tertiary)' }}>Status</label>
+          <div className="flex items-center gap-1.5">
+            {([['', 'All'], ['finalized', 'Finalized'], ['draft', 'Drafts']] as [StatusFilter, string][]).map(([val, label]) => (
+              <button key={val} onClick={() => setStatusFilter(val)} className="btn btn-sm"
+                style={{
+                  background: statusFilter === val ? 'var(--primary)' : '#fff',
+                  color: statusFilter === val ? '#fff' : 'var(--text-secondary)',
+                  border: `1.5px solid ${statusFilter === val ? 'var(--primary)' : 'var(--border)'}`,
+                }}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {/* Patient */}
+        <div style={{ minWidth: 160 }}>
+          <label className="text-[11px] font-semibold uppercase tracking-widest block mb-1" style={{ color: 'var(--text-tertiary)' }}>Patient</label>
+          <select value={patientId} onChange={e => setPatientId(e.target.value)} className="input-field select-field text-[13px]">
+            <option value="">All patients</option>
+            {patients.map(p => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
+          </select>
+        </div>
+
+        {/* Date range */}
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-widest block mb-1" style={{ color: 'var(--text-tertiary)' }}>From</label>
+          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input-field text-[13px]" style={{ width: 140 }} />
+        </div>
+        <div>
+          <label className="text-[11px] font-semibold uppercase tracking-widest block mb-1" style={{ color: 'var(--text-tertiary)' }}>To</label>
+          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field text-[13px]" style={{ width: 140 }} />
+        </div>
+
+        {isFiltered && (
+          <button onClick={clearFilters} className="btn btn-ghost btn-sm self-end">Clear</button>
+        )}
       </div>
 
       {/* Table card */}
@@ -257,18 +377,13 @@ const Prescriptions = () => {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1, transition: { delay: i * 0.03 } }}
                       exit={{ opacity: 0 }}
-                      className={p.is_draft ? 'cursor-pointer' : ''}
-                      onClick={() => p.is_draft && navigate(`/prescriptions/${p.id}`)}
+                      className="cursor-pointer"
+                      onClick={() => p.is_draft ? navigate(`/prescriptions/${p.id}`) : setDetailRx(p)}
                     >
-                      {/* Rx Number */}
                       <td>
                         <div className="flex items-center gap-2.5">
-                          <div
-                            className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                            style={{
-                              background: p.is_draft ? 'var(--warning-light)' : 'var(--success-light)',
-                            }}
-                          >
+                          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                            style={{ background: p.is_draft ? 'var(--warning-light)' : 'var(--success-light)' }}>
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
                                  stroke={p.is_draft ? '#B45309' : '#065F46'} strokeWidth="2">
                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -283,34 +398,42 @@ const Prescriptions = () => {
                           </span>
                         </div>
                       </td>
-
-                      {/* Patient */}
-                      <td>
-                        <span style={{ color: 'var(--text-primary)' }}>{p.patient?.name ?? '—'}</span>
-                      </td>
-
-                      {/* Date */}
-                      <td>
-                        <span style={{ color: 'var(--text-secondary)' }}>{formatDate(p.created_at)}</span>
-                      </td>
-
-                      {/* Medicine count */}
+                      <td><span style={{ color: 'var(--text-primary)' }}>{p.patient?.name ?? '—'}</span></td>
+                      <td><span style={{ color: 'var(--text-secondary)' }}>{formatDate(p.created_at)}</span></td>
                       <td>
                         <span className="badge badge-info">
                           {p.items?.length ?? 0} drug{(p.items?.length ?? 0) !== 1 ? 's' : ''}
                         </span>
                       </td>
-
-                      {/* Status */}
                       <td>
-                        <span className={`badge ${p.is_draft ? 'badge-warning' : 'badge-success'}`}>
-                          {p.is_draft ? 'Draft' : 'Finalized'}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`badge ${p.is_draft ? 'badge-warning' : 'badge-success'}`}>
+                            {p.is_draft ? 'Draft' : 'Finalized'}
+                          </span>
+                          {validityBadge(p)}
+                        </div>
                       </td>
-
-                      {/* Actions */}
-                      <td>
-                        <RowActions p={p} onReuse={handleReuse} />
+                      <td onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center gap-2">
+                          {p.pdf_file && (
+                            <a href={p.pdf_file.startsWith('http') ? p.pdf_file : `${API_ORIGIN}${p.pdf_file}`}
+                              target="_blank" rel="noreferrer"
+                              className="btn btn-ghost btn-sm flex items-center gap-1.5">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                              </svg>
+                              PDF
+                            </a>
+                          )}
+                          {!p.is_draft && (
+                            <button onClick={() => handleReuse(p.id)} className="btn btn-ghost btn-sm flex items-center gap-1.5">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.87"/>
+                              </svg>
+                              Reuse
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </motion.tr>
                   ))}
@@ -321,18 +444,18 @@ const Prescriptions = () => {
         )}
       </motion.div>
 
-      {/* Load More */}
       {nextUrl && (
         <div className="flex justify-center py-4">
-          <button
-            className="btn btn-secondary"
-            onClick={handleLoadMore}
-            disabled={loadingMore}
-          >
+          <button className="btn btn-secondary" onClick={handleLoadMore} disabled={loadingMore}>
             {loadingMore ? 'Loading...' : 'Load more prescriptions'}
           </button>
         </div>
       )}
+
+      {/* Detail modal */}
+      <AnimatePresence>
+        {detailRx && <DetailModal p={detailRx} onClose={() => setDetailRx(null)} onReuse={handleReuse} />}
+      </AnimatePresence>
     </div>
   );
 };

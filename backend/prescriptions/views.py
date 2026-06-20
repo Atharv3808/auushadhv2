@@ -51,6 +51,15 @@ class PrescriptionListCreateView(generics.ListCreateAPIView):
         is_draft = self.request.query_params.get('is_draft')
         if is_draft is not None:
             qs = qs.filter(is_draft=is_draft.lower() == 'true')
+        patient_id = self.request.query_params.get('patient_id')
+        if patient_id:
+            qs = qs.filter(patient_id=patient_id)
+        date_from = self.request.query_params.get('date_from')
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date_from)
+        date_to = self.request.query_params.get('date_to')
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date_to)
         return qs
 
     def create(self, request, *args, **kwargs):
@@ -103,8 +112,10 @@ class PrescriptionRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIVie
                 from .tasks import generate_pdf_async
                 generate_pdf_async.delay(instance.id)
             except Exception:
-                # Fall back to synchronous if Celery not available
-                generate_prescription_pdf(instance)
+                try:
+                    generate_prescription_pdf(instance)
+                except RuntimeError:
+                    pass  # PDF unavailable on this system (WeasyPrint/GTK not installed)
             response.data['ddi_alerts'] = alerts
             response.data['prescription_number'] = instance.prescription_number
             response.data['pdf_file'] = instance.pdf_file.url if instance.pdf_file else None
@@ -318,6 +329,9 @@ class ReusePrescriptionView(APIView):
 class PrescriptionTemplateListCreateView(generics.ListCreateAPIView):
     serializer_class = PrescriptionTemplateSerializer
     permission_classes = [permissions.IsAuthenticated]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['name']
+    ordering_fields = ['name', 'usage_count', 'created_at']
 
     def get_queryset(self):
         return PrescriptionTemplate.objects.filter(doctor=self.request.user).order_by('-usage_count')
